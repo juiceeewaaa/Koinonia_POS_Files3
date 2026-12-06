@@ -1,0 +1,103 @@
+/* Koinonia shared theme: black, brand red, gold. Load LAST in <head>. */
+:root:root:root{
+  --bg:#09090b; --sf:#151518; --tx:#f5efe6; --bd:#2b2b31; --mu:#a09a92;
+  --mr:#e03131; --gd:#ffc15e; --on:#fff;
+  --ok:#3ecf8e; --wn:#ffc15e; --danger:#ff5d5d;
+  --glass:rgba(255,255,255,.05); --glass-line:rgba(255,255,255,.10);
+  color-scheme:dark;
+}
+body{
+  background:
+    radial-gradient(900px 520px at 88% -12%,rgba(224,49,49,.24),transparent 60%),
+    radial-gradient(760px 460px at -10% 112%,rgba(255,193,94,.13),transparent 60%),
+    var(--bg) !important;
+  background-attachment:fixed !important;
+  color:var(--tx);
+}
+/* top bar */
+header{background:rgba(21,21,24,.82) !important;border-bottom:1px solid var(--glass-line) !important;box-shadow:0 2px 0 var(--mr),0 3px 14px rgba(255,193,94,.18)}
+@supports((backdrop-filter:blur(8px)) or (-webkit-backdrop-filter:blur(8px))){
+  header{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+  .cd,.dsh>*{-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+}
+/* nav buttons */
+.nb{border-color:var(--glass-line) !important;color:var(--tx) !important;background:var(--glass) !important}
+.nb.on{background:linear-gradient(135deg,#e03131,#a50000) !important;border-color:var(--gd) !important;color:#fff !important;box-shadow:0 0 14px rgba(224,49,49,.45)}
+/* category tabs: gold */
+.tab{background:var(--glass) !important;color:var(--tx);border-color:rgba(255,193,94,.45) !important}
+.tab.on{background:var(--gd) !important;color:#1a1204 !important;border-color:var(--gd) !important}
+/* buttons */
+.btn{background:linear-gradient(135deg,#e03131,#b30f0f) !important;color:#fff !important;border-color:transparent !important;box-shadow:0 4px 14px rgba(224,49,49,.3)}
+.btn.alt{background:var(--glass) !important;color:var(--gd) !important;border:2px solid var(--gd) !important;box-shadow:none}
+.btn.danger{background:var(--danger) !important}
+/* cards and panels */
+.cd,.card,details,.tiles div{background:var(--glass) !important;border:1px solid var(--glass-line) !important;border-radius:16px !important}
+.card{border-radius:14px !important}
+.tiles b{color:var(--gd)}
+/* inputs */
+input,select,textarea{background:#0f0f12;color:var(--tx);border-color:var(--bd)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gd);outline-offset:1px}
+/* status pills */
+.pill.ok{background:rgba(62,207,142,.18) !important;color:#6ee7a8 !important}
+.pill.bad{background:rgba(255,93,93,.18) !important;color:#ff8a8a !important}
+.pill.wait{background:rgba(255,193,94,.2) !important;color:var(--gd) !important}
+/* POS dashboard block */
+:root:root:root .dsh{--dbg:rgba(255,255,255,.03);--ink:#f5efe6;--ink-on:#09090b;--cd:rgba(255,255,255,.06);--ln:rgba(255,255,255,.10);border:1px solid rgba(255,255,255,.08)}
+/* printing stays plain */
+@media print{
+  :root:root:root{--bg:#fff;--sf:#fff;--tx:#000;--bd:#ccc;--mu:#555}
+  body{background:#fff !important;color:#000}
+}
+
+
+/* POS: drink grid, even cards */
+#grid{grid-template-columns:repeat(auto-fill,minmax(190px,1fr)) !important;grid-auto-rows:1fr !important;align-items:stretch !important;gap:12px !important;padding:14px !important}
+.it{background:var(--glass) !important;border:1px solid var(--glass-line) !important;border-radius:16px !important;padding:12px !important;min-height:120px !important;height:auto;display:flex !important;flex-direction:column;justify-content:flex-start !important;gap:4px}
+.it b{font-size:16px;line-height:1.25;letter-spacing:.2px}
+.it .sz{margin-top:auto !important;padding-top:8px;display:flex;gap:8px}
+.it .sz button{color:var(--tx) !important;background:rgba(224,49,49,.16) !important;border:1.5px solid var(--mr) !important;border-radius:10px !important;padding:10px 4px !important;font-size:15px}
+.it .sz button:active,.it .sz button.fl{background:var(--mr) !important;color:#fff !important}
+/* flagged drinks: still readable, clearly marked */
+.it.so{border:1px dashed var(--gd) !important}
+.it.so .sz button{background:rgba(255,255,255,.06) !important;border-color:rgba(255,193,94,.55) !important}
+.sob{display:inline-block;align-self:flex-start;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:rgba(255,193,94,.16);color:var(--gd);border-radius:10px;padding:2px 9px;font-size:12px;font-weight:700}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{min-height:110px !important;padding:10px !important}}
+
+/* queue notes, flashing Queue button, low-stock banner */
+.nt{color:var(--gd);font-weight:700;font-size:14px;margin:2px 0 4px}
+.nb.qflash{animation:qf 1s ease-in-out infinite}
+@keyframes qf{0%,100%{box-shadow:0 0 0 0 rgba(255,193,94,.0)}50%{box-shadow:0 0 0 6px rgba(255,193,94,.55);background:var(--gd) !important;color:#1a1204 !important}}
+#lowbar{align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 14px;background:linear-gradient(90deg,rgba(224,49,49,.30),rgba(255,193,94,.18));border-bottom:1px solid rgba(255,193,94,.45);font-size:14px}
+
+/* POS drink cards v3: compact, solid, tidy (overrides earlier card rules) */
+#grid{grid-template-columns:repeat(auto-fill,minmax(176px,1fr)) !important;grid-auto-rows:auto !important;align-content:start !important;align-items:start !important;gap:10px !important;padding:12px !important}
+.it{background:#141417 !important;border:1px solid #2b2b31 !important;border-radius:14px !important;padding:12px !important;min-height:0 !important;height:auto !important;gap:10px !important;position:relative;transition:border-color .15s,transform .1s}
+.it:hover{border-color:rgba(255,193,94,.6) !important}
+.it b{font-size:15px !important;font-weight:700;line-height:1.25;letter-spacing:0;display:block;padding-right:2px}
+.it .sz{margin-top:0 !important;padding-top:0 !important;gap:8px !important}
+.it .sz button{background:rgba(224,49,49,.14) !important;border:1px solid rgba(224,49,49,.7) !important;border-radius:10px !important;padding:9px 4px !important;font-size:14px !important;font-weight:700;color:var(--tx) !important}
+.it .sz button:active,.it .sz button.fl{background:var(--mr) !important}
+.it.so{border:1px solid #2b2b31 !important;box-shadow:inset 3px 0 0 var(--gd)}
+.it.so .sz button{background:rgba(255,255,255,.05) !important;border-color:#3a3a42 !important}
+.sob{display:inline-block !important;align-self:flex-start;background:rgba(255,193,94,.15) !important;color:var(--gd) !important;border-radius:999px !important;padding:2px 9px !important;font-size:11px !important;font-weight:700;letter-spacing:.3px;text-transform:uppercase;margin-top:-4px}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:8px !important;padding:8px !important}.it{padding:10px !important}}
+
+/* POS drink cards v4: professional tile */
+#grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr)) !important;gap:14px !important;padding:16px !important}
+.it{padding:14px !important;gap:8px !important;border-radius:16px !important;background:linear-gradient(180deg,#19191d,#121215) !important;border:1px solid #2a2a30 !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 6px 16px rgba(0,0,0,.35);transition:transform .12s,border-color .15s}
+.it:hover{transform:translateY(-2px);border-color:rgba(255,193,94,.55) !important}
+.it-h{display:flex;justify-content:space-between;align-items:center;min-height:20px}
+.it-t{font-size:11px;font-weight:700;letter-spacing:.9px;text-transform:uppercase;color:var(--mu)}
+.it-t::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px;background:#5cc7c7}
+.it-t.t-Hot::before{background:#ff9d4d}
+.it-n{font-size:16px !important;font-weight:700 !important;line-height:1.25;min-height:40px;display:flex !important;align-items:center}
+.it .sz{margin-top:auto !important;display:flex;gap:8px}
+.it .sz button{flex:1;display:flex !important;align-items:center;gap:8px;padding:8px 8px 8px 12px !important;border-radius:12px !important;background:rgba(224,49,49,.12) !important;border:1px solid rgba(224,49,49,.55) !important;cursor:pointer}
+.it .sz .z{font-size:12px;color:var(--mu);font-weight:600}
+.it .sz .pr{margin-left:auto;font-size:16px;font-weight:800;color:var(--gd)}
+.it .sz .add{width:28px;height:28px;border-radius:50%;background:var(--mr);color:#fff;display:grid;place-items:center;font-size:19px;line-height:1;font-weight:700}
+.it .sz button:active{transform:scale(.97)}
+.it .sz button.fl{background:rgba(62,207,142,.22) !important;border-color:var(--ok) !important}
+.it .sz button.fl .add{background:var(--ok)}
+.sob{margin-top:0 !important}
+@media(max-width:700px){#grid{grid-template-columns:repeat(2,1fr) !important;gap:10px !important;padding:10px !important}.it{padding:11px !important}.it-n{font-size:15px !important}}

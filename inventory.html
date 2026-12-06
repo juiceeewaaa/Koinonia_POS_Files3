@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stock</title>
+<style>
+:root{--bg:#09090b;--sf:#151518;--tx:#f5efe6;--bd:#2b2b31;--mu:#a09a92;--mr:#e03131;--gd:#ffc15e;--ok:#3ecf8e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:12px;font:15px/1.4 "Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--tx)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+button,input,select{font:inherit;color:var(--tx)}
+button{border:1px solid var(--bd);background:#1d1d22;border-radius:8px;padding:6px 10px;font-weight:600;font-size:13px;cursor:pointer;margin:2px}
+.t{border-radius:20px;padding:7px 14px;font-size:14px}.t.on{background:var(--gd);color:#1a1204;border-color:var(--gd)}
+.p{background:var(--mr);border-color:var(--mr)}.g{border-color:var(--gd);color:var(--gd)}
+input,select{padding:9px 10px;border-radius:8px;border:1px solid var(--bd);background:#0f0f12}
+table{width:100%;border-collapse:collapse;background:var(--sf);border-radius:14px;overflow:hidden}
+th,td{padding:8px 9px;border-bottom:1px solid var(--bd);text-align:left;vertical-align:middle}
+th{font-size:12px;color:var(--mu);text-transform:uppercase}
+.q{font-weight:800;white-space:nowrap}.neg{color:#ff6b6b}.warn{color:var(--gd);font-size:12px;display:block}.bad{color:#ff6b6b;font-size:12px;display:block}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:12px;margin-bottom:10px}
+.big{font-size:26px;font-weight:800}.sub{color:var(--mu);font-size:13px}
+pre{white-space:pre-wrap;background:#0f0f12;border:1px solid var(--bd);border-radius:10px;padding:10px}
+.log div{padding:4px 0;border-bottom:1px dashed var(--bd);font-size:13px;color:var(--mu)}
+.cnt{display:grid;grid-template-columns:1fr 110px;gap:6px;align-items:center}
+</style></head><body>
+<div class="tabs" id="tabs"></div>
+<div id="v"></div>
+<script>
+var TABS=[["stock","Stock"],["order","Order list"],["report","Reports"],["sold","Sold out"],["equip","Equipment"]],tab="stock",per=7,qc=false;
+var ING=[],COST={},INV={on:{}},POS={};
+var REASONS=["Spill","Expired","Staff drink","Mistake / remake","Other"];
+function esc(s){return String(s).replace(/[<>&"]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]})}
+function num(n){return Math.round(n*100)/100}
+function P(n){return "₱"+(+n||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2})}
+function uc(x){return x.pk?x.pr/x.pk:0}
+function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error("the server answered "+r.status+" for "+u);return r.json()})}
+function post(u,b){return fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(r.status)})}
+function done(p){return p.then(load).catch(function(){alert("Could not save. Try again.")})}
+function load(){return Promise.all([get("/api/cost"),get("/api/inv"),get("/api/pos")]).then(function(a){COST=a[0]||{};ING=COST.ing||[];INV=a[1]||{on:{}};POS=a[2]||{};draw()}).catch(function(e){document.getElementById("v").innerHTML="<p>Could not load: "+esc(e&&e.message||e)+".</p><p class=\"sub\">If it says 404 for /api/inv, the server is still running the old server.js. Update it and redeploy.</p>";setTimeout(load,5000)})}
+function tabsDraw(){document.getElementById("tabs").innerHTML=TABS.map(function(t){return '<button class="t'+(t[0]===tab?" on":"")+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("")}
+function dayList(){var out=[];for(var i=0;i<per;i++)out.push(new Date(Date.now()+288e5-i*864e5).toISOString().slice(0,10));return out}
+function sumDays(m,id){var t=0;dayList().forEach(function(d){t+=+(((m||{})[d]||{})[id])||0});return t}
+function daysLeft(d){return Math.round((new Date(d+"T00:00:00Z")-new Date(new Date(Date.now()+288e5).toISOString().slice(0,10)+"T00:00:00Z"))/864e5)}
+function flags(x){
+  var f="",q=+INV.on[x.id]||0,m=(INV.meta||{})[x.id],e=(INV.exp||{})[x.id],pr=(INV.prices||{})[x.id];
+  if(INV.on[x.id]!==undefined&&q<=0)f+='<span class="bad">Out</span>';
+  else if(m&&q<=m.reorder)f+='<span class="warn">Low · reorder</span>';
+  if(e){var d=daysLeft(e);f+=d<0?'<span class="bad">Expired '+esc(e)+'</span>':d<=3?'<span class="warn">Use by '+esc(e)+' ('+d+'d)</span>':""}
+  if(pr&&uc(x)>0&&pr.unit>uc(x)*1.05)f+='<span class="warn">Price up '+Math.round((pr.unit/uc(x)-1)*100)+'% vs Costing</span>';
+  return f}
+function stockV(){
+  var keys=ING.filter(function(x){return /milk|espresso|bean|cup|lid|ice/i.test(x.n)});
+  var h='<div class="card"><button class="p" data-a="qc">'+(qc?"Close quick count":"30-second count (milk, beans, cups, lids)")+'</button></div>';
+  if(qc)h+='<div class="card"><div class="sub" style="margin-bottom:8px">Type what you count. Leave blank to skip.</div>'+keys.map(function(x){return '<div class="cnt"><span>'+esc(x.n)+' <span class="sub">('+esc(x.u)+', now '+num(+INV.on[x.id]||0)+')</span></span><input type="number" inputmode="decimal" data-c="'+esc(x.id)+'"></div>'}).join("")+'<button class="p" data-a="qs" style="margin-top:8px">Save counts</button></div>';
+  h+='<input id="f" placeholder="Search ingredient…" style="width:100%;margin-bottom:8px"><table><thead><tr><th>Ingredient</th><th>On hand</th><th>Actions</th></tr></thead><tbody>';
+  var f=(window.FQ||"").toLowerCase();
+  h+=ING.filter(function(x){return !f||x.n.toLowerCase().indexOf(f)>-1}).map(function(x){
+    var q=+INV.on[x.id]||0,i=esc(x.id);
+    return '<tr><td>'+esc(x.n)+flags(x)+'</td><td class="q'+(q<0?" neg":"")+'">'+num(q)+' '+esc(x.u)+'</td><td><button class="p" data-a="in" data-i="'+i+'">+ Received</button><button class="g" data-a="cnt" data-i="'+i+'">Count</button><button data-a="w" data-i="'+i+'">Waste</button><button data-a="lv" data-i="'+i+'">Levels</button></td></tr>'}).join("");
+  return h+'</tbody></table>'}
+function orderV(){
+  var rows=ING.filter(function(x){var m=(INV.meta||{})[x.id];return m&&m.target>0&&(+INV.on[x.id]||0)<=m.reorder});
+  if(!rows.length)return '<div class="card">Nothing to order. Set a target and reorder level with <b>Levels</b> on the Stock tab.</div>';
+  var txt="Order list "+new Date().toLocaleDateString("en-PH")+"\n"+rows.map(function(x){return "- "+x.n+": "+num(INV.meta[x.id].target-(+INV.on[x.id]||0))+" "+x.u}).join("\n");
+  window.ORD=txt;return '<div class="card"><b>Order up to target</b><pre>'+esc(txt)+'</pre><button class="p" data-a="copy">Copy for Messenger / SMS</button></div>'}
+function reportV(){
+  var sales=0;(POS.orders||[]).forEach(function(o){if(!o.v&&o.ts>=Date.now()-per*864e5)sales+=+o.total||0});
+  var net=(COST.set&&COST.set.vat)?sales/1.12:sales,tcost=0,wcost=0,vcost=0,tgt=(COST.set&&+COST.set.target)||35;
+  var rows=ING.map(function(x){var u=sumDays(INV.useDay,x.id),w=sumDays(INV.wasteDay,x.id),v=sumDays(INV.varDay,x.id),c=uc(x);tcost+=u*c;wcost+=w*c;vcost+=v*c;return{x:x,u:u,w:w,v:v}}).filter(function(r){return r.u||r.w||r.v});
+  var fc=net?tcost/net*100:0,real=net?(tcost+wcost-Math.min(0,vcost))/net*100:0;
+  var h='<div class="tabs"><button class="t'+(per===7?" on":"")+'" data-p="7">7 days</button><button class="t'+(per===30?" on":"")+'" data-p="30">30 days</button></div>';
+  h+='<div class="card"><div class="sub">Food cost (recipes only)</div><div class="big" style="color:'+(fc<=tgt?"var(--ok)":"#ff6b6b")+'">'+num(fc)+'%</div><div class="sub">Target '+tgt+'% · with waste and shortages '+num(real)+'% · sales '+P(net)+'</div></div>';
+  h+='<table><thead><tr><th>Ingredient</th><th>Should use</th><th>Waste</th><th>Count gap</th></tr></thead><tbody>'+(rows.map(function(r){return '<tr><td>'+esc(r.x.n)+'</td><td>'+num(r.u)+' '+esc(r.x.u)+'</td><td>'+num(r.w)+'</td><td class="'+(r.v<0?"neg":"")+'">'+(r.v>0?"+":"")+num(r.v)+'</td></tr>'}).join("")||'<tr><td colspan="4">No data yet for this period.</td></tr>')+'</tbody></table>';
+  h+='<p class="sub">Count gap: negative means less on the shelf than the system expected (unexplained loss, since logged waste is counted separately).</p>';
+  var nm={};ING.forEach(function(x){nm[x.id]=x.n});
+  h+='<div class="card log"><b>History</b>'+((INV.log||[]).map(function(l){var d=new Date(l.t).toLocaleString("en-PH",{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});var w=l.type==="sale"?"Sale "+esc(l.ref):l.type==="void"?"Void "+esc(l.ref):esc(nm[l.i]||l.i)+" "+(l.delta>0?"+":"")+num(l.delta)+" ("+esc(l.reason||l.type)+")"+(l.by?" · "+esc(l.by):"");return "<div>"+d+" · "+w+"</div>"}).join("")||"<div>Nothing yet.</div>")+'</div>';
+  return h}
+function equipV(){var E=COST.equip||[];if(!E.length)return '<div class="card">No equipment list yet. Run the import page first (/import.html).</div>';var tot=0;E.forEach(function(e){tot+=+e.total||0});
+  return '<table><thead><tr><th>Item</th><th>Qty</th><th>Unit price</th><th>Total</th></tr></thead><tbody>'+E.map(function(e){return '<tr><td>'+esc(e.n)+'</td><td>'+esc(e.qty||"")+(e.unit?' <span class="sub">'+esc(e.unit)+'</span>':"")+'</td><td>'+(e.price?P(e.price):"–")+'</td><td>'+(e.total?P(e.total):"–")+'</td></tr>'}).join("")+'</tbody><tfoot><tr><td colspan="3"><b>Total value</b></td><td><b>'+P(tot)+'</b></td></tr></tfoot></table>'}
+function soldV(){
+  return '<div class="card sub">Tap to mark a drink Sold out. Cashiers can still add it after a warning.</div><table><tbody>'+(POS.menu||[]).map(function(m){var on=INV.soldOut&&INV.soldOut[m.id];return '<tr><td>'+esc(m.n)+' <span class="sub">'+esc(m.c)+'</span></td><td style="text-align:right"><button class="'+(on?"p":"")+'" data-a="so" data-id="'+esc(m.id)+'" data-on="'+(on?0:1)+'">'+(on?"Sold out":"Available")+'</button></td></tr>'}).join("")+'</tbody></table>'}
+function draw(){tabsDraw();var fq=document.activeElement&&document.activeElement.id==="f";document.getElementById("v").innerHTML=({stock:stockV,order:orderV,report:reportV,sold:soldV,equip:equipV})[tab]();if(fq){var e=document.getElementById("f");e.value=window.FQ||"";e.focus()}else{var e2=document.getElementById("f");if(e2)e2.value=window.FQ||""}}
+document.getElementById("tabs").onclick=function(e){var t=e.target.dataset.t;if(t){tab=t;draw()}};
+document.getElementById("v").oninput=function(e){if(e.target.id==="f"){window.FQ=e.target.value;draw()}};
+document.getElementById("v").onclick=function(e){
+  var b=e.target.closest("button");if(!b)return;var a=b.dataset.a,id=b.dataset.i;
+  if(b.dataset.p){per=+b.dataset.p;draw();return}
+  var x=ING.filter(function(y){return y.id===id})[0];
+  if(a==="qc"){qc=!qc;draw()}
+  else if(a==="qs"){var jobs=[];document.querySelectorAll("[data-c]").forEach(function(i){if(i.value!=="")jobs.push(post("/api/inv/count",{i:i.dataset.c,qty:+i.value}))});qc=false;done(Promise.all(jobs))}
+  else if(a==="in"){var v=parseFloat(prompt("How many "+x.u+" of "+x.n+" received?"));if(!(v>0))return;var pr=parseFloat(prompt("Total price paid in pesos (optional, leave blank to skip)")||"");var ex=prompt("Use-by date YYYY-MM-DD (optional, leave blank to skip)")||"";done(post("/api/inv/receive",{i:id,qty:v,price:pr>0?pr:0,exp:ex.trim()}))}
+  else if(a==="cnt"){var c=parseFloat(prompt("Counted "+x.u+" of "+x.n+" right now?"));if(!(c>=0))return;done(post("/api/inv/count",{i:id,qty:c}))}
+  else if(a==="w"){var w=parseFloat(prompt("How many "+x.u+" of "+x.n+" wasted?"));if(!(w>0))return;var r=prompt("Reason? Type a number:\n"+REASONS.map(function(s,k){return (k+1)+" = "+s}).join("\n"),"1");done(post("/api/inv/adjust",{i:id,delta:-w,reason:"waste: "+(REASONS[(parseInt(r,10)||5)-1]||"Other")}))}
+  else if(a==="lv"){var m=(INV.meta||{})[id]||{target:0,reorder:0};var tg=parseFloat(prompt("Keep up to how many "+x.u+" of "+x.n+"? (target)",m.target));if(!(tg>=0))return;var ro=parseFloat(prompt("Reorder when it drops to? ("+x.u+")",m.reorder||Math.round(tg/2)));if(!(ro>=0))return;done(post("/api/inv/meta",{i:id,target:tg,reorder:ro}))}
+  else if(a==="copy"){var t=window.ORD||"";if(navigator.clipboard)navigator.clipboard.writeText(t).then(function(){b.textContent="Copied ✓"});else{var ta=document.createElement("textarea");ta.value=t;document.body.appendChild(ta);ta.select();document.execCommand("copy");ta.remove();b.textContent="Copied ✓"}}
+  else if(a==="so"){done(post("/api/inv/soldout",{id:b.dataset.id,on:b.dataset.on==="1"}))}
+};
+load();setInterval(function(){if(!document.activeElement||document.activeElement.tagName!=="INPUT")load()},20000);
+</script></body></html>

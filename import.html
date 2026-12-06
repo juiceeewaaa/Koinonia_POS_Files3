@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Import Koinonia data</title>
+<style>
+:root{--bg:#09090b;--sf:#151518;--tx:#f5efe6;--bd:#2b2b31;--mu:#a09a92;--mr:#e03131;--gd:#ffc15e;--ok:#3ecf8e;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;padding:18px;font:15px/1.5 "Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--tx);max-width:880px;margin:0 auto}
+h1{margin:0 0 4px}.sub{color:var(--mu);font-size:14px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+button{font:inherit;font-weight:700;border:1px solid var(--bd);background:#1d1d22;color:var(--tx);border-radius:10px;padding:10px 16px;cursor:pointer}
+.p{background:var(--mr);border-color:var(--mr)}.g{border-color:var(--gd);color:var(--gd)}button:disabled{opacity:.45;cursor:not-allowed}
+input[type=password]{font:inherit;padding:10px;border-radius:8px;border:1px solid var(--bd);background:#0f0f12;color:var(--tx);width:140px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:left}th{color:var(--mu);font-size:12px;text-transform:uppercase}
+.up{color:var(--ok);font-weight:700}.new{color:var(--gd);font-weight:700}.warn{color:var(--gd)}.bad{color:#ff6b6b}
+label{display:block;margin:6px 0}
+</style></head><body>
+<h1>Import Koinonia data</h1>
+<p class="sub">Loads the new prices, ingredients, recipes, equipment and starting stock from your Excel file. Orders, staff, shifts and loyalty data are not touched.</p>
+<div class="card"><b>Before you start</b><ol style="margin:6px 0 0;padding-left:20px"><li>Close the POS and Costing on every other device and tablet.</li><li>Download the backup below.</li><li>Check the preview, enter the owner PIN, and press Apply.</li><li>Reload the POS and Costing everywhere afterwards.</li></ol></div>
+<div id="st" class="card">Loading your current data…</div>
+<div id="pv"></div>
+<div class="card" id="ctl" style="display:none">
+  <button class="g" id="bk">1. Download backup</button>
+  <label><input type="checkbox" id="ro" checked> Also remove old ingredients that no recipe uses</label>
+  <label><input type="checkbox" id="rm"> Also remove drinks that are not on the printed menu (kept by default)</label>
+  <p>Owner PIN <input type="password" id="pin" inputmode="numeric" autocomplete="off"> <button class="p" id="ap" disabled>2. Apply import</button></p>
+  <div id="res"></div>
+</div>
+<script>
+var NEW={"menu": [{"id": "m1", "n": "Americano", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m2", "n": "Oat Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m3", "n": "Spanish Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m5", "n": "Vanilla Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m6", "n": "Hazelnut Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m15", "n": "Creamy Coconut Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m16", "n": "Salted Caramel Latte", "c": "Classic Drinks", "p": 99, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m17", "n": "Dirty Matcha", "c": "Signature Drinks", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m13", "n": "Sea-salt Latte", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m45", "n": "Salted Oreo", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m14", "n": "Caramel Macchiato", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m9", "n": "Vanilla Cinnamon Latte", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m12", "n": "Vanilla Sea-salt", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m10", "n": "Mocha Latte", "c": "Signature Drinks", "p": 119, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m46", "n": "Matcha Oat", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m24", "n": "Matcha Latte", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m28", "n": "Matcha Sea-salt", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m25", "n": "Matcha Strawberry", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m27", "n": "Matcha Blueberry", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m26", "n": "Matcha Mango", "c": "Matcha Series", "p": 129, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m40", "n": "Sea-salt Chocolate", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m31", "n": "Ube Milk", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m32", "n": "Chocolate Milk", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m33", "n": "Strawberry Milk", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m35", "n": "Strawberry Choco", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m34", "n": "Mango Milk", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m36", "n": "Mango Choco", "c": "Special Drinks", "p": 110, "t": "Iced", "z": ["16oz"], "nx": 0}, {"id": "m38", "n": "Green Apple", "c": "Soda Drinks", "p": 89, "t": "Iced", "z": ["16oz"], "nx": 1}, {"id": "m39", "n": "Mango Twist", "c": "Soda Drinks", "p": 89, "t": "Iced", "z": ["16oz"], "nx": 1}, {"id": "m41", "n": "Strawberry Lime", "c": "Soda Drinks", "p": 89, "t": "Iced", "z": ["16oz"], "nx": 1}, {"id": "m42", "n": "Berry Blue", "c": "Soda Drinks", "p": 89, "t": "Iced", "z": ["16oz"], "nx": 1}], "ing": [{"n": "Ice", "u": "g", "pk": 1000, "pr": 55, "al": ["ice"]}, {"n": "Coffee Bean", "u": "g", "pk": 500, "pr": 850, "al": ["espresso beans", "coffee beans", "coffee bean"]}, {"n": "Cold Brew (mixture)", "u": "ml", "pk": 1000, "pr": 0, "al": ["cold brew", "cold brew mixture"]}, {"n": "Sweetened Milk (mixture)", "u": "ml", "pk": 1000, "pr": 0, "al": ["sweetened milk", "sweetened milk mixture"]}, {"n": "Matcha (mixture)", "u": "ml", "pk": 1000, "pr": 0, "al": ["matcha", "matcha mixture"]}, {"n": "Ube (mixture)", "u": "ml", "pk": 1000, "pr": 0, "al": ["ube", "ube mixture"]}, {"n": "OatSide (Oat Milk)", "u": "ml", "pk": 1000, "pr": 0, "al": ["oatside", "oatside oat milk", "oat milk"]}, {"n": "Arla (Full Cream)", "u": "ml", "pk": 1000, "pr": 95, "al": ["arla full cream", "fresh milk", "full cream milk"]}, {"n": "Everwhip (Cream)", "u": "ml", "pk": 1000, "pr": 0, "al": ["everwhip cream", "whip cream", "everwhip"]}, {"n": "Cowbell Condense Milk", "u": "g", "pk": 347, "pr": 45, "al": ["condensed milk", "cowbell condense milk"]}, {"n": "Matcha Powder (TC)", "u": "g", "pk": 1000, "pr": 495, "al": ["matcha powder", "matcha powder tc"]}, {"n": "Ube Powder (FC)", "u": "g", "pk": 1000, "pr": 250, "al": ["ube powder", "ube powder fc"]}, {"n": "Iodize Salt", "u": "g", "pk": 500, "pr": 12, "al": ["iodize salt", "iodized salt", "salt"]}, {"n": "Cinnamon Powder", "u": "g", "pk": 100, "pr": 0, "al": ["cinnamon powder", "cinammon powder"]}, {"n": "Caramel Syrup (TS)", "u": "ml", "pk": 750, "pr": 0, "al": ["caramel syrup ts"]}, {"n": "Salted Caramel Syrup (TS)", "u": "ml", "pk": 750, "pr": 0, "al": ["salted caramel syrup", "salted caramel syrup ts"]}, {"n": "French Vanilla Syrup (TS)", "u": "ml", "pk": 750, "pr": 0, "al": ["french vanilla syrup", "vanilla syrup", "french vanilla syrup ts"]}, {"n": "Chocolate Syrup (ACC)", "u": "g", "pk": 1000, "pr": 0, "al": ["chocolate syrup acc"]}, {"n": "Chocolate Syrup (Bubble)", "u": "g", "pk": 1000, "pr": 245, "al": ["chocolate syrup bubble", "chocolate syrup", "chocolate sauce"]}, {"n": "Caramel Syrup (ACC)", "u": "g", "pk": 1000, "pr": 185, "al": ["caramel syrup acc", "caramel syrup"]}, {"n": "Hazelnut Syrup (TS)", "u": "ml", "pk": 750, "pr": 0, "al": ["hazelnut syrup", "hazelnut syrup ts"]}, {"n": "Creamy Coconut Syrup (TS)", "u": "ml", "pk": 750, "pr": 0, "al": ["creamy coconut syrup", "creamy coconut syrup ts"]}, {"n": "Fruit Jelly (Milin)", "u": "g", "pk": 2500, "pr": 260, "al": ["fruit jelly", "rainbow jelly", "fruit jelly milin"]}, {"n": "Blueberry Jam (Bobatea)", "u": "g", "pk": 2500, "pr": 320, "al": ["blueberry jam", "blueberry jam bobatea"]}, {"n": "Mango Jam (Bobatea)", "u": "g", "pk": 2500, "pr": 320, "al": ["mango jam", "mango jam bobatea", "mango puree"]}, {"n": "Strawberry Jam (Bobatea)", "u": "g", "pk": 2500, "pr": 320, "al": ["strawberry jam", "strawberry jam bobatea", "strawberry puree"]}, {"n": "Green Apple Syrup", "u": "ml", "pk": 1250, "pr": 127, "al": ["green apple syrup"]}, {"n": "Crushed Oreo", "u": "g", "pk": 454, "pr": 0, "al": ["crushed oreo", "crusehd oreo", "oreo crumbs", "oreo"]}, {"n": "Sprite", "u": "ml", "pk": 1000, "pr": 0, "al": ["sprite"]}, {"n": "Cup 16oz", "u": "pc", "pk": 100, "pr": 0, "al": ["cup 16oz", "cup 16 oz"]}, {"n": "Lid", "u": "pc", "pk": 100, "pr": 0, "al": ["lid"]}, {"n": "Straw", "u": "pc", "pk": 100, "pr": 0, "al": ["straw"]}, {"n": "Plastic Take-Out", "u": "pc", "pk": 100, "pr": 139, "al": ["plastic take out", "take out plastics", "take out plastic"]}, {"n": "Gloves (Med Aid Vinyl)", "u": "box", "pk": 1, "pr": 195, "al": ["gloves med aid vinyl", "gloves"]}], "rec": {"m1": [["Ice", null], ["Cold Brew (mixture)", 120]], "m2": [["Ice", null], ["OatSide (Oat Milk)", 120], ["Cold Brew (mixture)", 120]], "m3": [["Sweetened Milk (mixture)", 60], ["Ice", null], ["Cold Brew (mixture)", 120]], "m5": [["French Vanilla Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40]], "m6": [["Hazelnut Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40]], "m15": [["Creamy Coconut Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40]], "m16": [["Salted Caramel Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40]], "m17": [["Sweetened Milk (mixture)", 40], ["Ice", null], ["Cold Brew (mixture)", 120], ["Matcha (mixture)", 80], ["Everwhip (Cream)", 10]], "m13": [["Sweetened Milk (mixture)", 60], ["Ice", null], ["Cold Brew (mixture)", 120], ["Everwhip (Cream)", 10], ["Iodize Salt", 1.5]], "m45": [["Sweetened Milk (mixture)", 60], ["Crushed Oreo", null], ["Ice", null], ["Cold Brew (mixture)", 120], ["Everwhip (Cream)", 10]], "m14": [["Caramel Syrup (ACC)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40], ["Everwhip (Cream)", 10]], "m9": [["French Vanilla Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40], ["Everwhip (Cream)", 10], ["Cinnamon Powder", 0.5]], "m12": [["French Vanilla Syrup (TS)", 10], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40], ["Everwhip (Cream)", 10], ["Iodize Salt", 1.5]], "m10": [["Chocolate Syrup (Bubble)", 40], ["Cold Brew (mixture)", 120], ["Ice", null], ["Sweetened Milk (mixture)", 40]], "m40": [["Chocolate Syrup (Bubble)", 40], ["Ice", null], ["Sweetened Milk (mixture)", 40], ["Everwhip (Cream)", 10], ["Iodize Salt", 1.5]], "m31": [["Ice", null], ["Ube (mixture)", 80], ["OatSide (Oat Milk)", 120]], "m32": [["Chocolate Syrup (Bubble)", 40], ["Ice", null], ["OatSide (Oat Milk)", 120]], "m33": [["Strawberry Jam (Bobatea)", 40], ["Ice", null], ["OatSide (Oat Milk)", 120]], "m35": [["Strawberry Jam (Bobatea)", 40], ["Ice", null], ["OatSide (Oat Milk)", 120], ["Chocolate Syrup (Bubble)", 40], ["Everwhip (Cream)", 10]], "m34": [["Mango Jam (Bobatea)", 40], ["Ice", null], ["OatSide (Oat Milk)", 120]], "m36": [["Mango Jam (Bobatea)", 40], ["Ice", null], ["OatSide (Oat Milk)", 120], ["Chocolate Syrup (Bubble)", 40], ["Everwhip (Cream)", 10]], "m38": [["Green Apple Syrup", 30], ["Ice", null], ["Fruit Jelly (Milin)", 15], ["Sprite", 120]], "m39": [["Mango Jam (Bobatea)", 40], ["Ice", null], ["Fruit Jelly (Milin)", 15], ["Sprite", 120]], "m41": [["Strawberry Jam (Bobatea)", 40], ["Ice", null], ["Fruit Jelly (Milin)", 15], ["Sprite", 120]], "m42": [["Blueberry Jam (Bobatea)", 40], ["Ice", null], ["Fruit Jelly (Milin)", 15], ["Sprite", 120]]}, "keep": ["Ice"], "pack": {"Cup 16oz": 1, "Lid": 1, "Straw": 1}, "equip": [{"n": "Jigger", "qty": "2pcs", "unit": "per piece", "price": 75, "total": 150}, {"n": "Cup Holder", "qty": "1pc", "unit": "per set", "price": null, "total": 200.56}, {"n": "Frother", "qty": "2pcs", "unit": "per piece", "price": 134, "total": 268}, {"n": "Weighing Scale", "qty": "1 pc", "unit": "1 pc", "price": null, "total": 237.65}, {"n": "Measuring Cups", "qty": "1pc", "unit": "per set", "price": null, "total": null}, {"n": "Cup 16 oz", "qty": "100pcs", "unit": "per set", "price": null, "total": null}, {"n": "Cup 8oz", "qty": "", "unit": "", "price": null, "total": null}, {"n": "Lid", "qty": "", "unit": "100pcs", "price": null, "total": null}, {"n": "Straw", "qty": "", "unit": "100pcs", "price": null, "total": null}, {"n": "Gloves (Med Aid Vinyl)", "qty": "", "unit": "1 box", "price": 195, "total": 195}, {"n": "Cooler", "qty": "", "unit": "1 pc", "price": 2100, "total": 2100}, {"n": "Canopy Tent", "qty": "", "unit": "1pc", "price": 1698, "total": 1698}, {"n": "Rubber Mat", "qty": "", "unit": "", "price": null, "total": null}, {"n": "Squeezers", "qty": "5pcs", "unit": "per piece (24oz)", "price": 89, "total": 445}, {"n": "Take out plastics", "qty": "100pcs", "unit": "1 pack", "price": 139, "total": 139}, {"n": "Take out plastics (S)", "qty": "100pcs", "unit": "1 pack", "price": 84, "total": 84}, {"n": "Stainless steel milk frothing", "qty": "350mL", "unit": "1pc", "price": null, "total": 154.23}], "counts": {"Cup 16oz": 100, "Plastic Take-Out": 100}};
+var P0=null,C0=null,I0=null,backedUp=false;
+function esc(s){return String(s).replace(/[<>&"]/g,function(c){return {"<":"&lt;",">":"&gt;","&":"&amp;",'"':"&quot;"}[c]})}
+function norm(s){return String(s||"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim()}
+function clone(o){return JSON.parse(JSON.stringify(o))}
+function get(u){return fetch(u).then(function(r){if(!r.ok)throw new Error(u+" "+r.status);return r.json()})}
+function put(u,b){return fetch(u,{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(u+" "+r.status)})}
+function post(u,b){return fetch(u,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){if(!r.ok)throw new Error(u+" "+r.status)})}
+function defCost(){return {ing:[],rec:{},extra:[],set:{waste:5,labor:6,other:3,target:35,cpd:80,vat:false},cpd:{},stk:{cups:{},w:true}}}
+function build(P,C,opt){
+  var R={ingNew:[],ingUp:[],menu:[],recN:0,missing:[],kept:[],removedIng:[],removedMenu:[]};
+  P=clone(P);C=C?clone(C):defCost();C.ing=C.ing||[];C.rec=C.rec||{};
+  var byName={},stamp=Date.now();
+  NEW.ing.forEach(function(n,k){
+    var keys=[norm(n.n)].concat((n.al||[]).map(norm)),ex=null;
+    for(var j=0;j<C.ing.length&&!ex;j++){if(keys.indexOf(norm(C.ing[j].n))>-1)ex=C.ing[j]}
+    if(ex){var ch=[];if(ex.n!==n.n){ch.push("renamed from “"+ex.n+"”");ex.n=n.n}
+      if(n.pr>0){if(ex.pr!==n.pr||ex.pk!==n.pk||ex.u!==n.u)ch.push("price ₱"+n.pr+" / "+n.pk+" "+n.u);ex.u=n.u;ex.pk=n.pk;ex.pr=n.pr}
+      else if(!ex.pk){ex.u=n.u;ex.pk=n.pk;ex.pr=+ex.pr||0}
+      byName[n.n]=ex.id;if(ch.length)R.ingUp.push(n.n+": "+ch.join(", "))}
+    else{var id="i"+(stamp+k);C.ing.push({id:id,n:n.n,u:n.u,pr:n.pr,pk:n.pk});byName[n.n]=id;R.ingNew.push(n.n+(n.pr?" (₱"+n.pr+" / "+n.pk+" "+n.u+")":" (no price yet)"))}
+  });
+  var old=P.menu||[],byId={};old.forEach(function(m){byId[m.id]=m});var used={};
+  var out=NEW.menu.map(function(nm){
+    var m=byId[nm.id]||{id:nm.id},before=byId[nm.id];used[nm.id]=1;
+    R.menu.push({n:nm.n,c:nm.c,from:before?before.p:null,to:nm.p,was:before?before.n:null});
+    m.n=nm.n;m.c=nm.c;m.p=nm.p;m.t=nm.t;m.z=nm.z.slice();if(nm.nx)m.nx=1;else delete m.nx;return m});
+  var rest=old.filter(function(m){return !used[m.id]});
+  rest.forEach(function(m){(opt.rm?R.removedMenu:R.kept).push(m.n+" ("+m.c+")")});
+  P.menu=opt.rm?out:out.concat(rest);
+  NEW.menu.forEach(function(nm){
+    var spec=NEW.rec[nm.id];if(!spec)return;
+    var k=nm.id+"|"+nm.z[0],oldR=C.rec[k],oldL=(oldR&&oldR.lines)||[],acc={};
+    spec.forEach(function(s){
+      var id=byName[s[0]];if(!id)return;
+      if(s[1]==null){var e=oldL.filter(function(x){return x.i===id})[0];if(e&&+e.q)acc[id]=+e.q;else R.missing.push(nm.n+": "+s[0])}
+      else acc[id]=(acc[id]||0)+s[1]});
+    Object.keys(NEW.pack).forEach(function(name){var id=byName[name],e=oldL.filter(function(x){return x.i===id})[0];acc[id]=e&&+e.q?+e.q:NEW.pack[name]});
+    var lines=Object.keys(acc).map(function(i){return {i:i,q:Math.round(acc[i]*100)/100}});
+    var r=oldR||{};r.lines=lines;delete r.pr;C.rec[k]=r;R.recN++;
+  });
+  var inNew={};Object.keys(byName).forEach(function(n){inNew[byName[n]]=1});
+  var refd={};Object.keys(C.rec).forEach(function(k){((C.rec[k]||{}).lines||[]).forEach(function(l){refd[l.i]=1})});
+  if(opt.ro){C.ing=C.ing.filter(function(x){if(inNew[x.id]||refd[x.id])return true;R.removedIng.push(x.n);return false})}
+  C.equip=NEW.equip;
+  return {P:P,C:C,R:R,byName:byName};
+}
+function list(a,cls){return a.length?"<ul class='"+(cls||"")+"' style='margin:4px 0;padding-left:20px'>"+a.map(function(x){return "<li>"+esc(x)+"</li>"}).join("")+"</ul>":"<div class='sub'>None</div>"}
+function preview(){
+  var opt={ro:document.getElementById("ro").checked,rm:document.getElementById("rm").checked},b=build(P0,C0,opt),R=b.R;
+  var rows=R.menu.map(function(m){var ch=m.from==null?"<span class='new'>new</span>":(m.from!==m.to?"₱"+m.from+" → <span class='up'>₱"+m.to+"</span>"+(m.was&&m.was!==m.n?" <span class='sub'>(was “"+esc(m.was)+"”)</span>":""):"<span class='sub'>no change</span>");return "<tr><td>"+esc(m.n)+"</td><td>"+esc(m.c)+"</td><td>"+ch+"</td></tr>"}).join("");
+  document.getElementById("pv").innerHTML=
+   "<div class='card'><b>Menu and prices</b><table><thead><tr><th>Drink</th><th>Category</th><th>Price</th></tr></thead><tbody>"+rows+"</tbody></table></div>"+
+   "<div class='card'><b>Drinks left as they are (not on the printed menu)</b>"+list(R.kept)+"</div>"+
+   "<div class='card'><b>Ingredients</b><div class='new'>"+R.ingNew.length+" new</div>"+list(R.ingNew)+"<div class='up'>"+R.ingUp.length+" updated</div>"+list(R.ingUp)+(opt.ro?"<div class='warn'>"+R.removedIng.length+" unused old ingredients will be removed</div>"+list(R.removedIng):"")+"</div>"+
+   "<div class='card'><b>Recipes</b><div class='up'>"+R.recN+" drink recipes will be written</div><div class='sub'>Matcha Series drinks have no recipe in the Excel file, so they stay as they are.</div><div class='warn' style='margin-top:6px'>Quantities missing in the Excel file (existing numbers are kept; otherwise the line is skipped):</div>"+list(R.missing)+"</div>"+
+   "<div class='card'><b>Equipment and supplies</b><div class='sub'>"+NEW.equip.length+" items will show in Stock, Equipment.</div></div>";
+}
+function init(){
+  Promise.all([get("/api/pos"),get("/api/cost"),get("/api/inv")]).then(function(a){
+    P0=a[0];C0=a[1];I0=a[2]||{on:{}};
+    if(!P0||!P0.menu){document.getElementById("st").innerHTML="<span class='bad'>No POS data found yet. Open the POS once, log in, then come back here.</span>";return}
+    document.getElementById("st").innerHTML="Loaded: <b>"+P0.menu.length+"</b> drinks, <b>"+(P0.orders||[]).length+"</b> orders, <b>"+((C0&&C0.ing)||[]).length+"</b> ingredients.";
+    document.getElementById("ctl").style.display="block";preview();
+  }).catch(function(e){document.getElementById("st").innerHTML="<span class='bad'>Could not load: "+esc(e.message)+"</span>"});
+}
+document.getElementById("ro").onchange=preview;document.getElementById("rm").onchange=preview;
+document.getElementById("bk").onclick=function(){
+  var blob=new Blob([JSON.stringify({pos:P0,cost:C0,inv:I0},null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="koinonia-backup-"+new Date().toISOString().slice(0,10)+".json";a.click();
+  backedUp=true;document.getElementById("ap").disabled=false};
+document.getElementById("ap").onclick=function(){
+  var pin=document.getElementById("pin").value.trim(),staff=(P0.staff||[]).filter(function(s){return s.r==="owner"}).map(function(s){return String(s.pin)});
+  if(P0.set&&P0.set.pin)staff.push(String(P0.set.pin));
+  if(!pin||staff.indexOf(pin)<0){alert("Wrong owner PIN.");return}
+  if(!confirm("Apply the import now? Make sure the POS and Costing are closed on other devices."))return;
+  var btn=document.getElementById("ap");btn.disabled=true;var res=document.getElementById("res");res.innerHTML="Working…";
+  var b=build(P0,C0,{ro:document.getElementById("ro").checked,rm:document.getElementById("rm").checked});
+  put("/api/pos",b.P).then(function(){return put("/api/cost",b.C)}).then(function(){
+    var jobs=[];Object.keys(NEW.counts).forEach(function(n){var id=b.byName[n];if(id&&(I0.on||{})[id]===undefined)jobs.push(post("/api/inv/count",{i:id,qty:NEW.counts[n],by:"import"}))});
+    return Promise.all(jobs)}).then(function(){
+    res.innerHTML="<p class='up'>✓ Done. Prices, ingredients, recipes and equipment are updated.</p><p>Now reload the POS and Costing (close the tabs and open them again). Then open <b>Stock</b> and press <b>Count</b> on the ingredients you have on the shelf.</p>"
+  }).catch(function(e){res.innerHTML="<p class='bad'>Something failed: "+esc(e.message)+". Your backup file can restore the old data. Tell me what this says.</p>";btn.disabled=false});
+};
+init();
+</script></body></html>
